@@ -1,0 +1,182 @@
+<Window x:Class="M365PhotoEdit.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Microsoft 365 Photo Manager" Width="1180" Height="850" MinWidth="980" MinHeight="730"
+        Closing="Window_Closing">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Text="Microsoft 365 Photo Manager" FontSize="28" FontWeight="SemiBold"/>
+                <TextBlock Text="Administrator workspace | Microsoft Graph" Foreground="#566173" Margin="0,5,0,0"/>
+            </StackPanel>
+            <TextBlock x:Name="AccountLabel" Text="Not signed in" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+        <TabControl x:Name="WorkArea" Grid.Row="1">
+            <TabItem Header="Connection">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="24" MaxWidth="760" HorizontalAlignment="Left">
+                        <TextBlock Text="Connect your Entra application" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Public cloud, work or school accounts. Your credentials stay in Microsoft's sign-in browser." TextWrapping="Wrap" Margin="0,10,0,20"/>
+                        <Label Target="{Binding ElementName=TenantBox}" Content="_Directory (tenant) ID"/>
+                        <TextBox x:Name="TenantBox" MinWidth="640" AutomationProperties.Name="Tenant ID"/>
+                        <Label Target="{Binding ElementName=ClientBox}" Content="_Application (client) ID" Margin="0,12,0,0"/>
+                        <TextBox x:Name="ClientBox" AutomationProperties.Name="Client ID"/>
+                        <Label Target="{Binding ElementName=BackupBox}" Content="_Backup folder" Margin="0,12,0,0"/>
+                        <DockPanel>
+                            <Button Content="Browse..." Click="ChooseBackup_Click" DockPanel.Dock="Right" Margin="8,0,0,0"/>
+                            <TextBox x:Name="BackupBox" AutomationProperties.Name="Backup folder"/>
+                        </DockPanel>
+                        <WrapPanel Margin="0,20,0,20">
+                            <Button Content="Save settings" Click="SaveSettings_Click"/>
+                            <Button Content="Sign in and check access" Click="SignIn_Click"/>
+                            <Button Content="Sign out" Click="SignOut_Click"/>
+                        </WrapPanel>
+                        <Border Background="#EAF0FC" Padding="18" CornerRadius="8">
+                            <StackPanel>
+                                <TextBlock Text="Registration checklist" FontWeight="SemiBold" FontSize="18"/>
+                                <TextBlock TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="1. Single-tenant app; Mobile and desktop platform with http://localhost redirect.&#10;2. Delegated Graph: User.Read, User.ReadBasic.All, ProfilePhoto.ReadWrite.All. Grant tenant-wide admin consent.&#10;3. Sign in as an active People Administrator (activate PIM first).&#10;4. Allow that role in the tenant's photoUpdateSettings policy.&#10;5. No client secret or application permissions needed.&#10;Full steps are on the About tab."/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Foreground="#566173"
+                                   Text="The access check verifies consent and directory reads without changing a photo. It cannot prove your administrator role or tenant write policies; Graph enforces those on upload. Consult README.md for setup and troubleshooting."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="One user">
+                <DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="20,10,20,12">
+                    <Button Content="Upload photo..." Click="UploadSingle_Click" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Left"/>
+                    <CheckBox x:Name="BackupSingleCheck" Content="Back up existing photo" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0" DockPanel.Dock="Left"/>
+                    <TextBlock Text="Confirmation required. If backup is selected and fails, nothing is uploaded." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="120"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,12">
+                        <Button Content="Search" Click="Search_Click" DockPanel.Dock="Right" Margin="10,0,0,0"/>
+                        <TextBox x:Name="SearchBox" AutomationProperties.Name="User search"
+                                 ToolTip="Enter the start of a display name, email, or user principal name." KeyDown="SearchBox_KeyDown"/>
+                    </DockPanel>
+                    <DataGrid Grid.Row="1" x:Name="UsersGrid" AutomationProperties.Name="Search results">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Display name" Binding="{Binding DisplayName}" Width="*"/>
+                            <DataGridTextColumn Header="User principal name" Binding="{Binding UserPrincipalName}" Width="*"/>
+                            <DataGridTextColumn Header="Email" Binding="{Binding Mail}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DockPanel Grid.Row="2" Margin="0,12,0,12">
+                        <Button Content="Load selected user / refresh" Click="LoadUser_Click" DockPanel.Dock="Left"/>
+                        <TextBlock x:Name="SelectedUserLabel" Text="Select a result and load the user." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <Grid Grid.Row="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="240"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Current photo" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <Border Background="#E8ECF3" Width="230" Height="230" HorizontalAlignment="Left">
+                                <Image x:Name="CurrentPhoto" Stretch="Uniform" AutomationProperties.Name="Current photo"/>
+                            </Border>
+                            <TextBlock x:Name="CurrentPhotoLabel" Text="No user loaded" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Replacement preview (648 x 648)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <Border Background="#E8ECF3" Width="230" Height="230" HorizontalAlignment="Left">
+                                <Image x:Name="ReplacementPhoto" Stretch="Uniform" AutomationProperties.Name="Replacement preview"/>
+                            </Border>
+                            <TextBlock x:Name="ReplacementLabel" Text="Choose a JPEG or PNG" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="12,0,0,0">
+                            <Button Content="Choose photo..." Click="ChoosePhoto_Click" Margin="0,0,0,12"/>
+                            <Button Content="Rotate 90 degrees" Click="Rotate_Click" Margin="0,0,0,8"/>
+                            <TextBlock Text="Zoom"/>
+                            <Slider x:Name="ZoomSlider" Minimum="1" Maximum="4" Value="1" ValueChanged="Crop_Changed" AutomationProperties.Name="Crop zoom"/>
+                            <TextBlock Text="Horizontal position" Margin="0,8,0,0"/>
+                            <Slider x:Name="HorizontalSlider" Minimum="0" Maximum="1" Value="0.5" ValueChanged="Crop_Changed" AutomationProperties.Name="Horizontal crop position"/>
+                            <TextBlock Text="Vertical position" Margin="0,8,0,0"/>
+                            <Slider x:Name="VerticalSlider" Minimum="0" Maximum="1" Value="0.5" ValueChanged="Crop_Changed" AutomationProperties.Name="Vertical crop position"/>
+                            <Button Content="Reset crop" Click="ResetCrop_Click" Margin="0,12,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+                </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="Bulk update">
+                <Grid Margin="20">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,14"
+                               Text="Name each JPEG/PNG after the exact email or UPN: alex@contoso.com.jpg. Preflight resolves unique users and freezes center-cropped 648 x 648 previews. Review every target before applying; ambiguous or duplicate targets are blocked."/>
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,14">
+                        <Button Content="Add photos..." Click="AddBulk_Click"/>
+                        <Button Content="Remove selected" Click="RemoveBulk_Click"/>
+                        <Button Content="Clear" Click="ClearBulk_Click"/>
+                        <Button Content="Preflight and preview" Click="Preflight_Click"/>
+                        <Button Content="Export results..." Click="ExportBulk_Click"/>
+                    </WrapPanel>
+                    <DataGrid x:Name="BulkGrid" Grid.Row="2" AutomationProperties.Name="Bulk upload review">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Preview" Width="85">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate><Image Source="{Binding Preview}" Width="32" Height="32"/></DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="File" Binding="{Binding FileName}" Width="1.1*"/>
+                            <DataGridTextColumn Header="Resolved user (UPN)" Binding="{Binding Target}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="1.8*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DockPanel Grid.Row="3" Margin="0,16,0,0">
+                        <Button Content="Upload ready photos..." Click="ApplyBulk_Click" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Left"/>
+                        <CheckBox x:Name="BackupBulkCheck" Content="Back up existing photos" IsChecked="True" VerticalAlignment="Center" Margin="0,0,16,0" DockPanel.Dock="Left"/>
+                        <TextBlock Text="Up to 200 files per batch. Uploads are sequential." VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Activity">
+                <Grid Margin="20">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Button Content="Save activity..." Click="SaveActivity_Click" HorizontalAlignment="Left" Margin="0,0,0,14"/>
+                    <TextBox x:Name="ActivityBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Activity log"/>
+                </Grid>
+            </TabItem>
+            <TabItem Header="About">
+                <Grid Margin="20">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Margin="0,0,0,14">
+                        <TextBlock Text="Microsoft 365 Photo Manager" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Text="Author: Robert Kearney" Margin="0,6,0,0"/>
+                        <TextBlock Text="Built with AI-assisted inspiration and vibe coding."/>
+                        <TextBlock Margin="0,6,0,0">Licensed under the <Hyperlink Click="ShowLicense_Click" AutomationProperties.Name="MIT License">MIT License</Hyperlink>.</TextBlock>
+                        <TextBlock x:Name="BuildLabel" Foreground="#566173" Margin="0,6,0,0"/>
+                    </StackPanel>
+                    <FlowDocumentScrollViewer x:Name="InstructionsViewer" Grid.Row="1" Background="White"
+                                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Setup instructions"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <DockPanel Grid.Row="2" Margin="0,16,0,0">
+            <Button x:Name="CancelButton" Content="Cancel operation" IsEnabled="False" Click="Cancel_Click" DockPanel.Dock="Right" Margin="12,0,0,0"/>
+            <TextBlock x:Name="StatusLabel" Text="Configure your connection to begin." TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</Window>
